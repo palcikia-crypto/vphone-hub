@@ -76,6 +76,14 @@
             android:layout_marginTop="8dp"
             android:text="Удалённая ВМ (облачный Android)" />
 
+        <Button
+            android:id="@+id/btnCodespaces"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="GitHub Codespaces (облачный ПК для работы)" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/vmList"
             android:layout_width="match_parent"

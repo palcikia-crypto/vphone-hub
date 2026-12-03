@@ -1,6 +1,7 @@
 package com.vphone.hub
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -45,6 +46,12 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.btnRemote).setOnClickListener {
             startActivity(Intent(this, RemoteActivity::class.java))
+        }
+        findViewById<View>(R.id.btnCodespaces).setOnClickListener {
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/codespaces"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
         }
     }
 
