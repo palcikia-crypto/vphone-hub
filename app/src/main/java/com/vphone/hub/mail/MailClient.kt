@@ -1,6 +1,7 @@
 package com.vphone.hub.mail
 
 import android.content.Context
+import com.vphone.hub.SecureStore
 import java.util.Date
 import java.util.Properties
 import javax.mail.Authenticator
@@ -32,6 +33,7 @@ data class MailConfig(
 ) {
     companion object {
         private const val PREFS = "mail_config"
+        private const val KEY_PASSWORD = "mail_password"
 
         fun load(ctx: Context): MailConfig? {
             val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -40,7 +42,7 @@ data class MailConfig(
                 imapHost = p.getString("imap", "") ?: "",
                 smtpHost = p.getString("smtp", "") ?: "",
                 username = user,
-                password = p.getString("password", "") ?: ""
+                password = SecureStore.prefs(ctx).getString(KEY_PASSWORD, "") ?: ""
             )
         }
 
@@ -49,8 +51,8 @@ data class MailConfig(
                 .putString("imap", cfg.imapHost)
                 .putString("smtp", cfg.smtpHost)
                 .putString("username", cfg.username)
-                .putString("password", cfg.password)
                 .apply()
+            SecureStore.prefs(ctx).edit().putString(KEY_PASSWORD, cfg.password).apply()
         }
     }
 }

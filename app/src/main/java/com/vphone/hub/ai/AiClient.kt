@@ -1,6 +1,7 @@
 package com.vphone.hub.ai
 
 import android.content.Context
+import com.vphone.hub.SecureStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -46,7 +47,7 @@ class AiClient(
             val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             return Triple(
                 p.getString("baseUrl", DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL,
-                p.getString("apiKey", "") ?: "",
+                SecureStore.prefs(ctx).getString("apiKey", "") ?: "",
                 p.getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL
             )
         }
@@ -54,9 +55,9 @@ class AiClient(
         fun saveConfig(ctx: Context, baseUrl: String, apiKey: String, model: String) {
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("baseUrl", baseUrl)
-                .putString("apiKey", apiKey)
                 .putString("model", model)
                 .apply()
+            SecureStore.prefs(ctx).edit().putString("apiKey", apiKey).apply()
         }
     }
 }

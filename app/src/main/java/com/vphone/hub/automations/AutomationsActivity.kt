@@ -17,13 +17,11 @@ import java.util.UUID
 
 class AutomationsActivity : AppCompatActivity() {
     private lateinit var adapter: AutomationAdapter
-    private lateinit var engine: AutomationEngine
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_automations)
-        engine = AutomationEngine(applicationContext)
-        engine.start()
+        AutomationService.start(this)
 
         val list = findViewById<RecyclerView>(R.id.automationList)
         adapter = AutomationAdapter()
@@ -35,11 +33,6 @@ class AutomationsActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         adapter.submit(AutomationStore.load(this))
-    }
-
-    override fun onDestroy() {
-        engine.stop()
-        super.onDestroy()
     }
 
     private fun addDialog() {

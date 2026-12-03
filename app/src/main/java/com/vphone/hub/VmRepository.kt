@@ -43,6 +43,15 @@ object VmRepository {
                     .put("createdAt", vm.createdAt)
             )
         }
-        file(ctx).writeText(arr.toString())
+        writeAtomic(file(ctx), arr.toString())
+    }
+
+    private fun writeAtomic(target: File, content: String) {
+        val tmp = File(target.parentFile, target.name + ".tmp")
+        tmp.writeText(content)
+        if (!tmp.renameTo(target)) {
+            target.delete()
+            tmp.renameTo(target)
+        }
     }
 }
