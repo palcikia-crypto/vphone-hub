@@ -1,0 +1,78 @@
+name: VPhone Hub release
+
+on:
+  push:
+    tags: ["vphone-hub-*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Версия для пересборки (например 1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Derive version
+        id: ver
+        run: |
+          version="${GITHUB_REF_NAME#vphone-hub-}"
+          case "$version" in
+            *-r) version="${version%-r}" ;;
+          esac
+          if [ -n "${{ inputs.version }}" ]; then
+            version="${{ inputs.version }}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: "vphone-hub-${{ steps.ver.outputs.version }}"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.5"
+
+      - name: Build APK
+        run: gradle -p . assembleDebug
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "VPhone-Hub-${APP_VERSION}.apk"
+          cat > /tmp/hub-release.md <<'NOTES'
+          # VPhone Hub
+
+          Приложение «пульт» для вашего облачного устройства:
+
+          - **GitHub Codespaces (облачный ПК)** — вход в облако Linux прямо из приложения, вход запоминается
+          - **Удалённая ВМ** — подключение к стриму Android (ws-scrcpy / Moonlight-хосты)
+          - **Контейнер приложений** — виртуальный Android на телефоне (релиз `vphone-container-1.0.12`)
+          - Чат ИИ, аккаунты, почта, автоматизации, терминальные скрипты
+
+          ## Установка
+          1. Скачайте APK ниже
+          2. Разрешите установку из этого источника
+          3. Установите
+
+          ## Первые шаги
+          Кнопка **«GitHub Codespaces»** → войдите в GitHub один раз → Create codespace → облачный Linux готов (60 ч/мес бесплатно).
+          Гайды: `cloud/CODESPACES.md`, `cloud/PHONE-ONLY.md`, `cloud/WINDOWS-PC.md`.
+          NOTES
+          sed -i 's/^          //' /tmp/hub-release.md
+          gh release create "vphone-hub-${APP_VERSION}" "VPhone-Hub-${APP_VERSION}.apk" \
+            --title "VPhone Hub ${APP_VERSION}" --notes-file /tmp/hub-release.md \
+            || gh release upload "vphone-hub-${APP_VERSION}" "VPhone-Hub-${APP_VERSION}.apk" --clobber

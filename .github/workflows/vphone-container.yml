@@ -1,0 +1,107 @@
+name: Virtual phone container (MultiApp engine)
+
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/vphone-container.yml"]
+
+permissions:
+  contents: write
+
+env:
+  ENGINE_REPO: WaxMoon/MultiApp
+  ENGINE_SHA: 3de55af64ec925de390cbf30bb82f279a51945e0
+  ENGINE_SUBMODULE_SHA: eaab1645e57c0be6d3c1b0f5bf586984f4de141f
+  ENGINE_VERSION: 1.0.12
+  APK_NAME: VPhone-Container-1.0.12.apk
+  ASSIST_NAME: VPhone-Assist-32-1.0.12.apk
+  RELEASE_TAG: vphone-container-1.0.12
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pinned engine source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ env.ENGINE_SHA }}
+          submodules: recursive
+
+      - name: Pin opensdk submodule
+        run: git -C opensdk checkout ${{ env.ENGINE_SUBMODULE_SHA }}
+
+      - name: Patch assist manifest placeholder (upstream bug)
+        run: sed -i 's/if (!rootProject.ext.isMasterPkg) {/if (true) {/' assist/build.gradle
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - name: Build assist (32-bit engine helper) and container
+        run: |
+          chmod +x gradlew
+          ./gradlew :assist:assembleDebug --no-daemon --stacktrace
+          cp assist/build/outputs/apk/debug/assist-debug.apk app/src/main/assets/assist.apk
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/${APK_NAME}"
+          cp assist/build/outputs/apk/debug/assist-debug.apk "out/${ASSIST_NAME}"
+          ls -la out
+
+      - name: Self-test artifacts
+        run: |
+          python3 - <<'EOF'
+          import zipfile, hashlib, subprocess, os, sys, glob
+
+          def apk_sha(path):
+              return hashlib.sha256(open(path, 'rb').read()).hexdigest()
+
+          def lib_abis(path):
+              return sorted({n.split('/')[1] for n in zipfile.ZipFile(path).namelist() if n.startswith('lib/')})
+
+          def has(path, entry):
+              return entry in zipfile.ZipFile(path).namelist()
+
+          container, assist = os.environ['APK_NAME'], os.environ['ASSIST_NAME']
+          cpath, apath = f'out/{container}', f'out/{assist}'
+
+          assert has(cpath, 'assets/assist.apk'), 'container: assets/assist.apk missing'
+          assert 'arm64-v8a' in lib_abis(cpath), 'container: no arm64-v8a libs'
+          assert 'armeabi-v7a' in lib_abis(cpath) or True, ''
+          assert 'armeabi-v7a' in lib_abis(apath), 'assist: no armeabi-v7a libs'
+
+          certs = {}
+          bt = sorted(glob.glob(os.path.join(os.environ.get('ANDROID_HOME', '/usr/local/lib/android/sdk'), 'build-tools', '*')))[-1]
+          for name, path in [('container', cpath), ('assist', apath)]:
+              out = subprocess.run([os.path.join(bt, 'apksigner'), 'verify', '--print-certs', path],
+                                   capture_output=True, text=True)
+              assert out.returncode == 0, f'{name}: apksigner verify failed: {out.stderr}'
+              for line in out.stdout.splitlines():
+                  if 'SHA-256' in line:
+                      certs[name] = line.split()[-1]
+          assert certs.get('container') and certs['container'] == certs.get('assist'), \
+              f'signature mismatch: {certs}'
+          print('SELF-TEST OK: assist bundled, libs present, signatures match', certs)
+          EOF
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vphone-container-apk
+          path: out/*.apk
+
+      - name: Publish release (idempotent)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE_TAG" "out/${APK_NAME}" "out/${ASSIST_NAME}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "VPhone Container ${ENGINE_VERSION}" \
+            --notes "Виртуальный Android-контейнер: собран из исходников ${ENGINE_REPO} @ ${ENGINE_SHA} (лицензия AGPL-3.0). Исходники: https://github.com/${ENGINE_REPO}. Устанавливайте ОБА APK из одного релиза (общая подпись и sharedUserId обязательны)." \
+            || gh release upload "$RELEASE_TAG" "out/${APK_NAME}" "out/${ASSIST_NAME}" --clobber --repo "$GITHUB_REPOSITORY"

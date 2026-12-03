@@ -1,3 +1,17 @@
 <resources>
     <string name="app_name">VPhone Hub</string>
+    <string name="tagline">Облачный ПК · Контейнер · Инструменты</string>
+    <string name="app_version">VPhone Hub 1.1.0</string>
+    <string name="card_cloud_title">Linux-терминал</string>
+    <string name="card_cloud_subtitle">Ubuntu в облаке GitHub · открывается сразу</string>
+    <string name="card_container_title">Контейнер</string>
+    <string name="card_container_subtitle">виртуальный Android · APK</string>
+    <string name="card_remote_title">Удалённая ВМ</string>
+    <string name="card_remote_subtitle">стрим Android с ПК</string>
+    <string name="card_accounts_title">Аккаунты</string>
+    <string name="card_accounts_subtitle">логины и пароли</string>
+    <string name="card_mail_title">Почта</string>
+    <string name="card_mail_subtitle">временная почта</string>
+    <string name="card_automations_title">Автоматизации</string>
+    <string name="card_automations_subtitle">фоновые задачи по расписанию</string>
 </resources>
