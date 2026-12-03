@@ -4,6 +4,11 @@ on:
   push:
     tags: ["vphone-hub-*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Версия для пересборки (например 1.0.0)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -14,9 +19,16 @@ jobs:
     steps:
       - name: Derive version
         id: ver
-        run: echo "version=${GITHUB_REF_NAME#vphone-hub-}" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME#vphone-hub-}" >> "$GITHUB_OUTPUT"
+          fi
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: "vphone-hub-${{ steps.ver.outputs.version }}"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
