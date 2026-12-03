@@ -8,6 +8,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
+import android.widget.ProgressBar
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 
@@ -18,9 +19,10 @@ class RemoteActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_remote)
         val address = findViewById<EditText>(R.id.remoteAddress)
+        val inputBar = findViewById<View>(R.id.inputBar)
+        val progress = findViewById<ProgressBar>(R.id.progress)
         val web = findViewById<WebView>(R.id.remoteWeb)
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
-        address.setText(prefs.getString(KEY_ADDR, ""))
 
         web.settings.apply {
             javaScriptEnabled = true
@@ -29,18 +31,15 @@ class RemoteActivity : AppCompatActivity() {
             useWideViewPort = true
             loadWithOverviewMode = true
         }
-        web.webChromeClient = WebChromeClient()
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                progress.visibility = if (newProgress < 100) View.VISIBLE else View.GONE
+                progress.progress = newProgress
+            }
+        }
         web.webViewClient = WebViewClient()
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
-
-        val preset = intent?.getStringExtra(EXTRA_URL)
-        val startUrl = if (!preset.isNullOrBlank()) preset else prefs.getString(KEY_ADDR, "")
-        if (!startUrl.isNullOrBlank()) {
-            address.setText(startUrl)
-            web.visibility = View.VISIBLE
-            web.loadUrl(startUrl)
-        }
 
         findViewById<MaterialButton>(R.id.btnConnect).setOnClickListener {
             val raw = address.text.toString().trim()
@@ -49,6 +48,21 @@ class RemoteActivity : AppCompatActivity() {
             prefs.edit().putString(KEY_ADDR, url).apply()
             web.visibility = View.VISIBLE
             web.loadUrl(url)
+        }
+
+        val preset = intent?.getStringExtra(EXTRA_URL)
+        if (!preset.isNullOrBlank()) {
+            inputBar.visibility = View.GONE
+            web.settings.userAgentString = DESKTOP_USER_AGENT
+            web.visibility = View.VISIBLE
+            web.loadUrl(preset)
+        } else {
+            val saved = prefs.getString(KEY_ADDR, "")
+            if (!saved.isNullOrBlank()) {
+                address.setText(saved)
+                web.visibility = View.VISIBLE
+                web.loadUrl(saved)
+            }
         }
     }
 
@@ -66,5 +80,8 @@ class RemoteActivity : AppCompatActivity() {
         private const val PREFS = "remote_config"
         private const val KEY_ADDR = "address"
         const val EXTRA_URL = "url"
+        private const val DESKTOP_USER_AGENT =
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) " +
+                "Chrome/124.0.0.0 Safari/537.36"
     }
 }
