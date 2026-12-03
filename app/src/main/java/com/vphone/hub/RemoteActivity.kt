@@ -31,6 +31,14 @@ class RemoteActivity : AppCompatActivity() {
         web.webChromeClient = WebChromeClient()
         web.webViewClient = WebViewClient()
 
+        val preset = intent?.getStringExtra(EXTRA_URL)
+        val startUrl = if (!preset.isNullOrBlank()) preset else prefs.getString(KEY_ADDR, "")
+        if (!startUrl.isNullOrBlank()) {
+            address.setText(startUrl)
+            web.visibility = View.VISIBLE
+            web.loadUrl(startUrl)
+        }
+
         findViewById<MaterialButton>(R.id.btnConnect).setOnClickListener {
             val raw = address.text.toString().trim()
             if (raw.isBlank()) return@setOnClickListener
@@ -49,5 +57,6 @@ class RemoteActivity : AppCompatActivity() {
     companion object {
         private const val PREFS = "remote_config"
         private const val KEY_ADDR = "address"
+        const val EXTRA_URL = "url"
     }
 }

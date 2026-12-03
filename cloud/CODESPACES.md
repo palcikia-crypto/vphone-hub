@@ -22,8 +22,9 @@
 
 ## Как начать с телефона (5 минут)
 
-1. Откройте в Chrome: **https://github.com/codespaces**
-   (или нажмите кнопку «GitHub Codespaces» на главном экране приложения vphone-hub).
+1. Откройте приложение vphone-hub и нажмите кнопку **«GitHub Codespaces
+   (облачный ПК для работы)»** — Codespaces откроется прямо в приложении.
+   Либо в Chrome: **https://github.com/codespaces**.
 2. Войдите в свой GitHub-аккаунт.
 3. Выберите репозиторий (например, свой `vphone-hub`) → **Create codespace on main**.
 4. Через ~30 секунд машина запущена: сверху терминал, справа редактор.
