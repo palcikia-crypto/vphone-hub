@@ -68,6 +68,14 @@
                 android:text="Почта" />
         </LinearLayout>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRemote"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Удалённая ВМ (облачный Android)" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/vmList"
             android:layout_width="match_parent"

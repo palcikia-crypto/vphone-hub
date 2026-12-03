@@ -43,6 +43,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnMail).setOnClickListener {
             startActivity(Intent(this, MailActivity::class.java))
         }
+        findViewById<View>(R.id.btnRemote).setOnClickListener {
+            startActivity(Intent(this, RemoteActivity::class.java))
+        }
     }
 
     override fun onResume() {
