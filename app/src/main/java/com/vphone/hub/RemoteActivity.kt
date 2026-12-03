@@ -3,6 +3,7 @@ package com.vphone.hub
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.View
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -30,6 +31,8 @@ class RemoteActivity : AppCompatActivity() {
         }
         web.webChromeClient = WebChromeClient()
         web.webViewClient = WebViewClient()
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
 
         val preset = intent?.getStringExtra(EXTRA_URL)
         val startUrl = if (!preset.isNullOrBlank()) preset else prefs.getString(KEY_ADDR, "")
@@ -47,6 +50,11 @@ class RemoteActivity : AppCompatActivity() {
             web.visibility = View.VISIBLE
             web.loadUrl(url)
         }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        CookieManager.getInstance().flush()
     }
 
     override fun onBackPressed() {
