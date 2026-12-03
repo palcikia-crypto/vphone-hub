@@ -20,11 +20,14 @@ jobs:
       - name: Derive version
         id: ver
         run: |
+          version="${GITHUB_REF_NAME#vphone-hub-}"
+          case "$version" in
+            *-r) version="${version%-r}" ;;
+          esac
           if [ -n "${{ inputs.version }}" ]; then
-            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=${GITHUB_REF_NAME#vphone-hub-}" >> "$GITHUB_OUTPUT"
+            version="${{ inputs.version }}"
           fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Checkout
         uses: actions/checkout@v4
         with:
